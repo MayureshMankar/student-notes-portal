@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function UploadPage() {
@@ -13,8 +13,26 @@ export default function UploadPage() {
   const [isPublic, setIsPublic] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState('');
+  const [isOnline, setIsOnline] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    // Check online status
+    setIsOnline(navigator.onLine);
+    
+    // Listen for online/offline events
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -24,6 +42,11 @@ export default function UploadPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!isOnline) {
+      setUploadStatus('You are offline. Please connect to the internet to upload notes.');
+      return;
+    }
     
     if (!title || !description || !file) {
       setUploadStatus('Please fill in all required fields and select a file.');
@@ -104,6 +127,28 @@ export default function UploadPage() {
       background: 'linear-gradient(to bottom right, #000000, #0a0a0a)',
       padding: '2.5rem 0'
     }}>
+      {/* Offline indicator */}
+      {!isOnline && (
+        <div style={{
+          background: 'rgba(255, 193, 7, 0.15)',
+          border: '1px solid rgba(255, 193, 7, 0.3)',
+          color: '#f8f8f2',
+          padding: '1rem',
+          textAlign: 'center',
+          marginBottom: '1rem',
+          borderRadius: '0.5rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.5rem'
+        }}>
+          <svg xmlns="http://www.w3.org/2000/svg" style={{ height: '1.25rem', width: '1.25rem' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <span>You are currently offline. File uploads require an internet connection.</span>
+        </div>
+      )}
+      
       <div className="premium-container">
         <div className="premium-card premium-card-hover" style={{ 
           maxWidth: '80rem',

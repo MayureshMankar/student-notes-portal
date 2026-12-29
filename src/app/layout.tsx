@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   authors: [{ name: 'NotesHub' }],
   creator: 'NotesHub',
   publisher: 'NotesHub',
+  manifest: '/manifest.json',
   robots: {
     index: true,
     follow: true,
